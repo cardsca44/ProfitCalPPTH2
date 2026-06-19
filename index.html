@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เครื่องคำนวณกำไรสินค้าออนไลน์</title>
+<style>
+  /* ===== Reset & Base ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --border: #e0ddd6;
+    --border-strong: #c8c4bc;
+    --text: #1a1917;
+    --text-muted: #6b6860;
+    --text-hint: #9e9b95;
+    --green: #0a7c5c;
+    --green-bg: #edf7f3;
+    --red: #c0392b;
+    --red-bg: #fdf1f0;
+    --accent: #2563eb;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 1.25rem 1rem 3rem;
+  }
+
+  /* ===== Layout ===== */
+  .wrap { max-width: 560px; margin: 0 auto; }
+  h1 {
+    font-size: 19px;
+    font-weight: 600;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--text);
+  }
+  h1 svg { flex-shrink: 0; }
+
+  /* ===== Tabs ===== */
+  .tabs { display: flex; gap: 5px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+  .tab {
+    flex: 1;
+    min-width: 110px;
+    padding: 9px 8px;
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all .15s;
+    line-height: 1.35;
+    text-align: center;
+  }
+  .tab:hover { border-color: var(--border-strong); color: var(--text); }
+  .tab.active {
+    background: var(--text);
+    border-color: var(--text);
+    color: #fff;
+  }
+
+  /* ===== Card ===== */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: .875rem;
+  }
+
+  /* ===== Form ===== */
+  .stitle {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-hint);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: 12px;
+  }
+  .field { margin-bottom: .875rem; }
+  .field:last-child { margin-bottom: 0; }
+  label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 5px; }
+  input[type=number] {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 15px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: #fafaf8;
+    color: var(--text);
+    transition: border-color .15s;
+    -moz-appearance: textfield;
+  }
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  input[type=number]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,.1); background: #fff; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 1rem 0; }
+
+  /* ===== Buttons ===== */
+  .btns { display: flex; gap: 8px; margin-top: 1rem; }
+  .btn-calc, .btn-clear {
+    flex: 1; padding: 11px; font-size: 14px; font-weight: 500;
+    border-radius: var(--radius-sm); cursor: pointer; transition: all .15s;
+    border: 1px solid var(--border);
+  }
+  .btn-calc { background: var(--text); color: #fff; border-color: var(--text); }
+  .btn-calc:hover { background: #333; }
+  .btn-clear { background: var(--surface); color: var(--text-muted); }
+  .btn-clear:hover { background: var(--bg); }
+
+  /* ===== Error ===== */
+  .error { color: var(--red); font-size: 13px; margin-top: 8px; display: none; }
+
+  /* ===== Result Metrics ===== */
+  .result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+  .metric {
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    padding: .875rem;
+    text-align: center;
+  }
+  .metric-label { font-size: 11px; color: var(--text-muted); margin-bottom: 6px; line-height: 1.4; }
+  .metric-value { font-size: 19px; font-weight: 600; color: var(--text); }
+  .metric-unit { font-size: 11px; color: var(--text-hint); margin-top: 3px; }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+
+  /* ===== Main Result ===== */
+  .main-result { background: var(--bg); border-radius: var(--radius-sm); padding: 1.25rem; text-align: center; margin-bottom: 10px; }
+  .main-result .label { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+  .main-result .val { font-size: 32px; font-weight: 700; }
+  .main-result .unit { font-size: 13px; color: var(--text-muted); margin-top: 5px; }
+
+  /* ===== Break-even row ===== */
+  .breakeven {
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    padding: .875rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+    gap: 8px;
+  }
+  .breakeven-label { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+  .breakeven-val { font-size: 16px; font-weight: 600; color: var(--text); white-space: nowrap; }
+
+  /* ===== Mode 3: GP Finder ===== */
+  .gp-highlight {
+    border-radius: var(--radius-sm);
+    padding: 1.5rem 1.25rem;
+    text-align: center;
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .gp-label { font-size: 13px; color: var(--text-muted); margin-bottom: 10px; }
+  .gp-big { font-size: 52px; font-weight: 700; line-height: 1; }
+  .gp-pct-symbol { font-size: 26px; font-weight: 600; color: var(--text-muted); margin-top: 2px; }
+  .bar-wrap {
+    margin: 1rem auto 0;
+    max-width: 280px;
+    height: 8px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .bar-fill { height: 100%; border-radius: 99px; background: var(--red); transition: width .5s cubic-bezier(.4,0,.2,1); }
+  .gp-sub { font-size: 12px; color: var(--text-hint); margin-top: 10px; }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 420px) {
+    .tabs { gap: 4px; }
+    .tab { font-size: 12px; min-width: 90px; padding: 8px 5px; }
+    .main-result .val { font-size: 26px; }
+    .gp-big { font-size: 44px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="12" y2="14"/></svg>
+    เครื่องคำนวณกำไรสินค้าออนไลน์
+  </h1>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab(0)" id="tab0">คำนวณกำไร</button>
+    <button class="tab" onclick="switchTab(1)" id="tab1">ราคาขาย (บาท)</button>
+    <button class="tab" onclick="switchTab(2)" id="tab2">ราคาขาย (%)</button>
+    <button class="tab" onclick="switchTab(3)" id="tab3">หา GP%</button>
+  </div>
+
+  <!-- ===== Mode 0: คำนวณกำไร ===== -->
+  <div id="mode0">
+    <div class="card">
+      <p class="stitle">ข้อมูลสินค้า</p>
+      <div class="field"><label>ราคาทุน (บาท)</label><input type="number" id="m0_cost" placeholder="0.00" min="0" step="0.01"></div>
+      <div class="field"><label>ราคาขาย (บาท)</label><input type="number" id="m0_price" placeholder="0.00" min="0" step="0.01"></div>
+      <hr class="divider">
+      <p class="stitle">ค่าใช้จ่าย</p>
+      <div class="field"><label>GP แพลตฟอร์ม (%)</label><input type="number" id="m0_gp" placeholder="0.00" min="0" max="99.99" step="0.01"></div>
+      <div class="field"><label>ค่ากล่อง / ค่าแพ็ก (บาท)</label><input type="number" id="m0_box" placeholder="0.00" min="0" step="0.01"></div>
+      <div class="field"><label>ค่าส่งที่ร้านรับผิดชอบ (บาท)</label><input type="number" id="m0_ship" placeholder="0.00" min="0" step="0.01"></div>
+      <div class="btns">
+        <button class="btn-calc" onclick="calcProfit()">คำนวณ</button>
+        <button class="btn-clear" onclick="clearMode(0)">ล้างข้อมูล</button>
+      </div>
+      <p class="error" id="m0_err">กรุณากรอกข้อมูลให้ครบและถูกต้อง</p>
+    </div>
+    <div id="m0_results" style="display:none">
+      <div class="card">
+        <p class="stitle">ผลลัพธ์</p>
+        <div class="result-grid">
+          <div class="metric"><p class="metric-label">ยอดเงินที่ได้รับ<br>หลังหัก GP</p><p class="metric-value" id="m0_r_recv">—</p><p class="metric-unit">บาท</p></div>
+          <div class="metric"><p class="metric-label">กำไรสุทธิ</p><p class="metric-value" id="m0_r_profit">—</p><p class="metric-unit">บาท</p></div>
+          <div class="metric"><p class="metric-label">กำไรสุทธิ</p><p class="metric-value" id="m0_r_pct">—</p><p class="metric-unit">%</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Mode 1: ราคาขาย (บาท) ===== -->
+  <div id="mode1" style="display:none">
+    <div class="card">
+      <p class="stitle">ต้นทุน</p>
+      <div class="field"><label>ราคาทุน (บาท)</label><input type="number" id="m1_cost" placeholder="0.00" min="0" step="0.01"></div>
+      <hr class="divider">
+      <p class="stitle">ค่าใช้จ่ายและกำไรที่ต้องการ</p>
+      <div class="field"><label>GP แพลตฟอร์ม (%)</label><input type="number" id="m1_gp" placeholder="0.00" min="0" max="99.99" step="0.01"></div>
+      <div class="field"><label>ค่ากล่อง / ค่าแพ็ก (บาท)</label><input type="number" id="m1_box" placeholder="0.00" min="0" step="0.01"></div>
+      <div class="field"><label>ค่าส่งที่ร้านรับผิดชอบ (บาท)</label><input type="number" id="m1_ship" placeholder="0.00" min="0" step="0.01"></div>
+      <div class="field"><label>กำไรที่ต้องการ (บาท)</label><input type="number" id="m1_want" placeholder="0.00" min="0" step="0.01"></div>
+      <div class="btns">
+        <button class="btn-calc" onclick="calcPrice()">คำนวณ</button>
+        <button class="btn-clear" onclick="clearMode(1)">ล้างข้อมูล</button>
+      </div>
+      <p class="error" id="m1_err">กรุณากรอกข้อมูลให้ครบและถูกต้อง</p>
+    </div>
+    <div id="m1_results" style="display:none">
+      <div class="card">
+        <p class="stitle">ผลลัพธ์</p>
+        <div class="main-result">
+          <p class="label">ราคาขายที่ควรตั้ง</p>
+          <p class="val pos" id="m1_r_price">—</p>
+          <p class="unit">บาท</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Mode 2: ราคาขาย (%) ===== -->
+  <div id="mode2" style="display:none">
+    <div class="card">
+      <p class="stitle">ต้นทุน</p>
+      <div class="field"><label>ราคาทุน (บาท)</label><input type="number" id="m2_cost" placeholder="0.00" min="0" step="0.01"></div>
+      <hr class="divider">
+      <p class="stitle">เงื่อนไข</p>
+      <div class="field"><label>GP แพลตฟอร์ม (%)</label><input type="number" id="m2_gp" placeholder="เช่น 22" min="0" max="99.99" step="0.01"></div>
+      <div class="field"><label>กำไรที่ต้องการ (%)</label><input type="number" id="m2_pct" placeholder="เช่น 20" min="0" step="0.01"></div>
+      <div class="btns">
+        <button class="btn-calc" onclick="calcPricePct()">คำนวณ</button>
+        <button class="btn-clear" onclick="clearMode(2)">ล้างข้อมูล</button>
+      </div>
+      <p class="error" id="m2_err">กรุณากรอกข้อมูลให้ครบและถูกต้อง</p>
+    </div>
+    <div id="m2_results" style="display:none">
+      <div class="card">
+        <p class="stitle">ผลลัพธ์</p>
+        <div class="main-result">
+          <p class="label">ราคาขายที่ควรตั้ง</p>
+          <p class="val pos" id="m2_r_price">—</p>
+          <p class="unit">บาท</p>
+        </div>
+        <div class="result-grid" style="margin-top:8px">
+          <div class="metric"><p class="metric-label">ถูกหัก GP</p><p class="metric-value neg" id="m2_r_gpamt">—</p><p class="metric-unit">บาท</p></div>
+          <div class="metric"><p class="metric-label">กำไรสุทธิ</p><p class="metric-value pos" id="m2_r_profit">—</p><p class="metric-unit">บาท</p></div>
+          <div class="metric"><p class="metric-label">กำไรสุทธิ</p><p class="metric-value pos" id="m2_r_pct_out">—</p><p class="metric-unit">%</p></div>
+        </div>
+        <div class="breakeven">
+          <p class="breakeven-label">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            ราคาขายขั้นต่ำ (Break-even)
+          </p>
+          <p class="breakeven-val" id="m2_r_be">—</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Mode 3: หา GP% ===== -->
+  <div id="mode3" style="display:none">
+    <div class="card">
+      <p class="stitle">กรอกข้อมูลที่ทราบ</p>
+      <div class="field">
+        <label>ราคาขาย (บาท)</label>
+        <input type="number" id="m3_price" placeholder="ราคาที่ตั้งขาย" min="0" step="0.01">
+      </div>
+      <div class="field">
+        <label>เงินที่ได้รับจริง (บาท)</label>
+        <input type="number" id="m3_recv" placeholder="ยอดโอนจากแพลตฟอร์ม" min="0" step="0.01">
+      </div>
+      <div class="btns">
+        <button class="btn-calc" onclick="calcGP()">คำนวณ</button>
+        <button class="btn-clear" onclick="clearMode(3)">ล้างข้อมูล</button>
+      </div>
+      <p class="error" id="m3_err">กรุณากรอกข้อมูลให้ครบ และเงินที่ได้รับต้องไม่เกินราคาขาย</p>
+    </div>
+    <div id="m3_results" style="display:none">
+      <div class="card">
+        <p class="stitle">ผลลัพธ์</p>
+        <!-- GP highlight -->
+        <div class="gp-highlight">
+          <p class="gp-label">แพลตฟอร์มหักไป</p>
+          <p class="gp-big neg" id="m3_r_gp">—</p>
+          <p class="gp-pct-symbol">%</p>
+          <div class="bar-wrap"><div class="bar-fill" id="m3_bar" style="width:0%"></div></div>
+          <p class="gp-sub" id="m3_bar_label">—</p>
+        </div>
+        <!-- breakdown -->
+        <div class="result-grid">
+          <div class="metric"><p class="metric-label">ราคาขาย</p><p class="metric-value" id="m3_r_price_out">—</p><p class="metric-unit">บาท</p></div>
+          <div class="metric"><p class="metric-label">เงินที่ได้รับ</p><p class="metric-value pos" id="m3_r_recv_out">—</p><p class="metric-unit">บาท</p></div>
+          <div class="metric"><p class="metric-label">ถูกหักไป</p><p class="metric-value neg" id="m3_r_cut">—</p><p class="metric-unit">บาท</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ===== Utility ===== */
+function fmt(n) {
+  return n.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function v(id) { return parseFloat(document.getElementById(id).value) || 0; }
+function vRaw(id) { return document.getElementById(id).value.trim(); }
+function showErr(id, show) { document.getElementById(id).style.display = show ? 'block' : 'none'; }
+function setColored(id, val) {
+  document.getElementById(id).className = 'metric-value ' + (val >= 0 ? 'pos' : 'neg');
+}
+
+/* ===== Tab switcher ===== */
+function switchTab(i) {
+  [0, 1, 2, 3].forEach(j => {
+    document.getElementById('mode' + j).style.display = j === i ? '' : 'none';
+    document.getElementById('tab' + j).className = 'tab' + (j === i ? ' active' : '');
+  });
+}
+
+/* ===== Mode 0: คำนวณกำไร ===== */
+function calcProfit() {
+  showErr('m0_err', false);
+  if (!vRaw('m0_cost') || !vRaw('m0_price') || !vRaw('m0_gp')) { showErr('m0_err', true); return; }
+  const cost = v('m0_cost'), price = v('m0_price'), gp = v('m0_gp');
+  if (gp >= 100 || price <= 0) { showErr('m0_err', true); return; }
+  const recv = price * (1 - gp / 100);
+  const profit = recv - cost - v('m0_box') - v('m0_ship');
+  const pct = cost > 0 ? (profit / cost) * 100 : 0;
+  document.getElementById('m0_r_recv').textContent = fmt(recv);
+  document.getElementById('m0_r_profit').textContent = fmt(profit);
+  setColored('m0_r_profit', profit);
+  document.getElementById('m0_r_pct').textContent = fmt(pct);
+  setColored('m0_r_pct', pct);
+  document.getElementById('m0_results').style.display = 'block';
+}
+
+/* ===== Mode 1: ราคาขาย (บาท) ===== */
+function calcPrice() {
+  showErr('m1_err', false);
+  if (!vRaw('m1_cost') || !vRaw('m1_gp')) { showErr('m1_err', true); return; }
+  const gp = v('m1_gp');
+  if (gp >= 100) { showErr('m1_err', true); return; }
+  const sp = (v('m1_cost') + v('m1_box') + v('m1_ship') + v('m1_want')) / (1 - gp / 100);
+  document.getElementById('m1_r_price').textContent = fmt(sp);
+  document.getElementById('m1_results').style.display = 'block';
+}
+
+/* ===== Mode 2: ราคาขาย (%) ===== */
+function calcPricePct() {
+  showErr('m2_err', false);
+  if (!vRaw('m2_cost') || !vRaw('m2_gp') || !vRaw('m2_pct')) { showErr('m2_err', true); return; }
+  const cost = v('m2_cost'), gp = v('m2_gp'), pct = v('m2_pct');
+  if (gp >= 100 || cost <= 0) { showErr('m2_err', true); return; }
+  const sp = cost * (1 + pct / 100) / (1 - gp / 100);
+  const gpAmt = sp * (gp / 100);
+  const recv = sp - gpAmt;
+  const profit = recv - cost;
+  const actualPct = cost > 0 ? (profit / cost) * 100 : 0;
+  const be = cost / (1 - gp / 100);
+  document.getElementById('m2_r_price').textContent = fmt(sp);
+  document.getElementById('m2_r_gpamt').textContent = fmt(gpAmt);
+  document.getElementById('m2_r_profit').textContent = fmt(profit);
+  document.getElementById('m2_r_pct_out').textContent = fmt(actualPct);
+  document.getElementById('m2_r_be').textContent = fmt(be) + ' บาท';
+  document.getElementById('m2_results').style.display = 'block';
+}
+
+/* ===== Mode 3: หา GP% ===== */
+function calcGP() {
+  showErr('m3_err', false);
+  const price = v('m3_price'), recv = v('m3_recv');
+  if (!vRaw('m3_price') || !vRaw('m3_recv') || price <= 0 || recv > price || recv < 0) {
+    showErr('m3_err', true); return;
+  }
+  const cut = price - recv;
+  const gp = (cut / price) * 100;
+  document.getElementById('m3_r_gp').textContent = gp.toFixed(2);
+  document.getElementById('m3_r_price_out').textContent = fmt(price);
+  document.getElementById('m3_r_recv_out').textContent = fmt(recv);
+  document.getElementById('m3_r_cut').textContent = fmt(cut);
+  document.getElementById('m3_bar').style.width = Math.min(gp, 100) + '%';
+  document.getElementById('m3_bar_label').textContent =
+    'จากราคาขาย ' + fmt(price) + ' บาท ถูกหัก ' + fmt(cut) + ' บาท';
+  document.getElementById('m3_results').style.display = 'block';
+}
+
+/* ===== Clear ===== */
+function clearMode(i) {
+  const map = {
+    0: ['m0_cost','m0_price','m0_gp','m0_box','m0_ship'],
+    1: ['m1_cost','m1_gp','m1_box','m1_ship','m1_want'],
+    2: ['m2_cost','m2_gp','m2_pct'],
+    3: ['m3_price','m3_recv']
+  };
+  map[i].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('m' + i + '_results').style.display = 'none';
+  showErr('m' + i + '_err', false);
+  if (i === 3) document.getElementById('m3_bar').style.width = '0%';
+}
+
+/* ===== Enter key support ===== */
+document.querySelectorAll('input[type=number]').forEach(inp => {
+  inp.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const m = inp.closest('[id^=mode]');
+    if (m.id === 'mode0') calcProfit();
+    else if (m.id === 'mode1') calcPrice();
+    else if (m.id === 'mode2') calcPricePct();
+    else calcGP();
+  });
+});
+</script>
+</body>
+</html>
